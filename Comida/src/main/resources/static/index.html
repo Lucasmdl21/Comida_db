@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Comidas</title>
+
+    <style>
+        /* Variáveis para facilitar a manutenção */
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #6366f1;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            color: var(--text-main);
+            letter-spacing: -1px;
+        }
+
+        /* Estilização dos Inputs e Botão Salvar */
+        input {
+            background: var(--card-bg);
+            border: 2px solid transparent;
+            padding: 12px 15px;
+            margin: 5px;
+            border-radius: 8px;
+            color: white;
+            outline: none;
+            transition: all 0.3s ease;
+            width: 200px;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        /* Lista de Itens */
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 30px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        li {
+            background: var(--card-bg);
+            margin-bottom: 12px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease;
+            /* Garante que o texto não quebre o layout */
+            text-align: left;
+        }
+
+        li:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        /* Botões Gerais */
+        button {
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Cores Específicas dos Botões */
+        .add {
+            background: var(--accent);
+            color: white;
+            padding: 12px 25px;
+            font-size: 1rem;
+            margin-left: 10px;
+        }
+
+        .add:hover {
+            background: #4f46e5;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .edit {
+            background: #334155;
+            color: #fbbf24; /* Amarelo para edição */
+            margin-right: 5px;
+            padding: 8px 12px;
+        }
+
+        .edit:hover {
+            background: #475569;
+        }
+
+        .delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 8px 12px;
+        }
+
+        .delete:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Ajuste para alinhar os botões de ação à direita */
+        li div {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        /* Placeholder animado */
+        ::placeholder {
+            color: var(--text-dim);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🍔 Comidas</h1>
+
+<input id="name" placeholder="Nome">
+<input id="description" placeholder="Descrição">
+<button class="add" onclick="salvar()">Salvar</button>
+
+<ul id="lista"></ul>
+
+<script>
+    const API = "http://localhost:8080/comida";
+    let editandoId = null;
+
+    // carregar lista
+    function carregar() {
+        fetch(API)
+        .then(res => res.json())
+        .then(data => {
+            const lista = document.getElementById("lista");
+            lista.innerHTML = "";
+
+            data.forEach(c => {
+                const li = document.createElement("li");
+
+                li.innerHTML = `
+                    ${c.name} - ${c.description}
+                    <div>
+                        <button class="edit" onclick='editar(${JSON.stringify(c)})'>✏️</button>
+                        <button class="delete" onclick="deletar(${c.id})">❌</button>
+                    </div>
+                `;
+
+                lista.appendChild(li);
+            });
+        });
+    }
+
+    // editar (preenche inputs)
+    function editar(c) {
+        document.getElementById("name").value = c.name;
+        document.getElementById("description").value = c.description;
+        editandoId = c.id;
+    }
+
+    // salvar (POST ou PUT)
+    function salvar() {
+        const name = document.getElementById("name").value;
+        const description = document.getElementById("description").value;
+
+        const metodo = editandoId ? "PUT" : "POST";
+        const url = editandoId ? `${API}/${editandoId}` : API;
+
+        fetch(url, {
+            method: metodo,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, description })
+        })
+        .then(() => {
+            document.getElementById("name").value = "";
+            document.getElementById("description").value = "";
+            editandoId = null;
+            carregar();
+        });
+    }
+
+    // deletar
+    function deletar(id) {
+        fetch(`${API}/${id}`, {
+            method: "DELETE"
+        }).then(() => carregar());
+    }
+
+    carregar();
+</script>
+
+</body>
+</html>
